@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CabWala - Complete Rideshare App</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .language-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .lang-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            backdrop-filter: blur(10px);
+            border: 2px solid transparent;
+        }
+
+        .lang-btn.active {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+
+        .lang-btn:hover {
+            transform: translateY(-1px);
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .user-type-selector {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .user-type-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            backdrop-filter: blur(10px);
+        }
+
+        .user-type-btn.active {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group small {
+            color: #666;
+            font-size: 12px;
+            margin-top: 5px;
+            display: block;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #map {
+            height: 400px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .ride-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 5px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .ride-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .ride-status {
+            font-weight: bold;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-accepted { background: #d1ecf1; color: #0c5460; }
+        .status-in-progress { background: #d4edda; color: #155724; }
+        .status-completed { background: #f8d7da; color: #721c24; }
+
+        .price {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #28a745;
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .driver-info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.info {
+            background: #17a2b8;
+        }
+
+        .notification.error {
+            background: #dc3545;
+        }
+
+        .location-btn {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            margin: 2px;
+        }
+
+        .location-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .location-buttons {
+            margin: 15px 0;
+        }
+
+        .location-buttons h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .location-grid {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .user-type-selector {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .language-selector {
+                flex-direction: column;
+                gap: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🛺 CabWala</div>
+            <div class="language-selector">
+                <button class="lang-btn active" onclick="setLanguage('en')">🇬🇧 English</button>
+                <button class="lang-btn" onclick="setLanguage('hi')">🇮🇳 हिंदी</button>
+            </div>
+            <div class="user-type-selector">
+                <button class="user-type-btn active" onclick="switchUserType('rider')">🚶 <span id="rider-text">Book a Ride</span></button>
+                <button class="user-type-btn" onclick="switchUserType('driver')">🚗 <span id="driver-text">Drive & Earn</span></button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Rider Interface -->
+            <div id="rider-panel" class="panel">
+                <h2 id="rider-title">🛺 Book Your Ride</h2>
+                
+                <div class="form-group">
+                    <label id="pickup-label">Pickup Location</label>
+                    <input type="text" id="pickup-location" placeholder="Where are you?">
+                    <small id="pickup-tip">💡 Click on map or use quick location buttons below</small>
+                </div>
+                
+                <div class="form-group">
+                    <label id="destination-label">Where to?</label>
+                    <input type="text" id="destination" placeholder="Where are you going?">
+                    <small id="destination-tip">💡 Select pickup first, then choose destination</small>
+                </div>
+                
+                <div class="form-group">
+                    <label id="ridetype-label">Vehicle Type</label>
+                    <select id="ride-type">
+                        <option value="auto">🛺 Auto Rickshaw - ₹8/km</option>
+                        <option value="mini">🚗 Mini Cab - ₹12/km</option>
+                        <option value="prime">🚙 Prime Sedan - ₹18/km</option>
+                        <option value="suv">🚐 SUV - ₹25/km</option>
+                    </select>
+                </div>
+                
+                <button class="btn" onclick="requestRide()" id="book-btn">🚗 Book Now</button>
+                
+                <div id="ride-estimate" class="price hidden"></div>
+                
+                <div id="current-ride" class="hidden">
+                    <h3 id="current-ride-title">Your Current Ride</h3>
+                    <div id="ride-details"></div>
+                </div>
+            </div>
+
+            <!-- Driver Interface -->
+            <div id="driver-panel" class="panel hidden">
+                <h2 id="driver-title">🚗 Driver Dashboard</h2>
+                
+                <div class="stats">
+                    <div class="stat-card">
+                        <span class="stat-number" id="earnings-today">₹0</span>
+                        <span class="stat-label" id="earnings-label">Today's Earnings</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="rides-completed">0</span>
+                        <span class="stat-label" id="rides-label">Rides Completed</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" id="driver-rating">5.0</span>
+                        <span class="stat-label" id="rating-label">Your Rating</span>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label id="status-label">Driver Status</label>
+                    <select id="driver-status" onchange="updateDriverStatus()">
+                        <option value="offline" id="offline-option">🔴 Offline</option>
+                        <option value="online" id="online-option">🟢 Online & Available</option>
+                        <option value="busy" id="busy-option">🟡 Busy</option>
+                    </select>
+                </div>
+                
+                <div id="available-rides">
+                    <h3 id="available-rides-title">🚗 Available Ride Requests</h3>
+                    <div id="ride-requests"></div>
+                </div>
+                
+                <div id="active-ride" class="hidden">
+                    <h3 id="active-ride-title">🎯 Active Ride</h3>
+                    <div id="active-ride-details"></div>
+                </div>
+            </div>
+
+            <!-- Map Panel -->
+            <div class="panel">
+                <div id="map"></div>
+                
+                <div class="location-buttons">
+                    <h4 id="locations-title">🗺️ Popular Delhi Locations</h4>
+                    <div class="location-grid">
+                        <button class="location-btn" onclick="setQuickLocation('🏛️ Connaught Place', 28.6315, 77.2167)">🏛️ CP</button>
+                        <button class="location-btn" onclick="setQuickLocation('🕌 Red Fort', 28.6562, 77.2410)">🕌 Red Fort</button>
+                        <button class="location-btn" onclick="setQuickLocation('🏛️ India Gate', 28.6129, 77.2295)">🏛️ India Gate</button>
+                        <button class="location-btn" onclick="setQuickLocation('✈️ IGI Airport', 28.5562, 77.1000)">✈️ Airport</button>
+                        <button class="location-btn" onclick="setQuickLocation('🚉 New Delhi Station', 28.6430, 77.2197)">🚉 NDLS</button>
+                        <button class="location-btn" onclick="setQuickLocation('🛍️ Sarojini Nagar', 28.5676, 77.1948)">🛍️ Sarojini</button>
+                        <button class="location-btn" onclick="setQuickLocation('🏢 Cyber City', 28.4595, 77.0266)">🏢 Gurgaon</button>
+                        <button class="location-btn" onclick="setQuickLocation('🏛️ Lotus Temple', 28.5535, 77.2588)">🏛️ Lotus Temple</button>
+                    </div>
+                </div>
+                
+                <div id="ride-history">
+                    <h3 id="activity-title">🕐 Recent Activity</h3>
+                    <div id="activity-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // Global variables
+        let map;
+        let currentUser = 'rider';
+        let currentLanguage = 'en';
+        let userLocation = null;
+        let rides = [];
+        let drivers = [];
+        let currentRide = null;
+        let driverStats = {
+            earnings: 0,
+            ridesCompleted: 0,
+            rating: 5.0
+        };
+
+        // Language translations
+        const translations = {
+            en: {
+                riderText: 'Book a Ride',
+                driverText: 'Drive & Earn',
+                riderTitle: '🛺 Book Your Ride',
+                driverTitle: '🚗 Driver Dashboard',
+                pickupLabel: 'Pickup Location',
+                destinationLabel: 'Where to?',
+                ridetypeLabel: 'Vehicle Type',
+                pickupTip: '💡 Click on map or use quick location buttons below',
+                destinationTip: '💡 Select pickup first, then choose destination',
+                bookBtn: '🚗 Book Now',
+                currentRideTitle: 'Your Current Ride',
+                earningsLabel: "Today's Earnings",
+                ridesLabel: 'Rides Completed',
+                ratingLabel: 'Your Rating',
+                statusLabel: 'Driver Status',
+                offlineOption: '🔴 Offline',
+                onlineOption: '🟢 Online & Available',
+                busyOption: '🟡 Busy',
+                availableRidesTitle: '🚗 Available Ride Requests',
+                activeRideTitle: '🎯 Active Ride',
+                activityTitle: '🕐 Recent Activity',
+                locationsTitle: '🗺️ Popular Delhi Locations',
+                welcomeMsg: 'Welcome to CabWala! Click on map to set pickup and destination locations.',
+                welcomeActivity: 'Welcome to CabWala! 🛺',
+                pickupPlaceholder: 'Where are you?',
+                destinationPlaceholder: 'Where are you going?',
+                estimatedFare: 'Estimated Fare',
+                distance: 'Distance',
+                lookingDrivers: 'Looking for nearby drivers...',
+                rideRequested: 'Ride requested! Looking for nearby drivers...',
+                noDrivers: 'No drivers available. Please try again later.',
+                driverOnWay: 'is on the way!',
+                rideCompleted: 'Ride completed! Thank you for using CabWala.',
+                statusPending: 'Looking for driver...',
+                statusAccepted: 'Driver assigned',
+                statusInProgress: 'Ride in progress',
+                statusCompleted: 'Ride completed',
+                fromText: 'From',
+                toText: 'To',
+                vehicleType: 'Vehicle Type',
+                yourDriver: 'Your Driver',
+                nameText: 'Name',
+                vehicleText: 'Vehicle',
+                ratingText: 'Rating',
+                etaText: 'ETA',
+                minutes: 'minutes',
+                pickupText: 'Pickup',
+                dropText: 'Drop-off',
+                acceptBtn: '🚗 Accept',
+                startBtn: '🚗 Start Ride',
+                completeBtn: '✅ Complete Ride',
+                rideStarted: 'Ride started! Drive safely.',
+                congratulations: 'Congratulations! You earned',
+                onlineToSeeRides: 'Go online to see available rides',
+                noRidesAvailable: 'No rides available at the moment',
+                statusUpdated: 'Driver status updated to',
+                pickupSet: 'Pickup location set! Now select destination.',
+                destinationSet: 'Destination set! Ready to book ride.',
+                destinationUpdated: 'Destination updated!',
+                bothLocationsRequired: 'Please enter both pickup and destination locations'
+            },
+            hi: {
+                riderText: 'Cab बुक करें',
+                driverText: 'चलाएं और कमाएं',
+                riderTitle: '🛺 अपनी Cab बुक करें',
+                driverTitle: '🚗 चालक डैशबोर्ड',
+                pickupLabel: 'उठाने का स्थान',
+                destinationLabel: 'कहाँ जाना है?',
+                ridetypeLabel: 'गाड़ी का प्रकार',
+                pickupTip: '💡 मैप पर क्लिक करें या नीचे के बटन इस्तेमाल करें',
+                destinationTip: '💡 पहले pickup फिर destination चुनें',
+                bookBtn: '🚗 अभी बुक करें',
+                currentRideTitle: 'आपकी मौजूदा सवारी',
+                earningsLabel: 'आज की कमाई',
+                ridesLabel: 'पूरी की गई सवारी',
+                ratingLabel: 'आपकी रेटिंग',
+                statusLabel: 'चालक स्थिति',
+                offlineOption: '🔴 ऑफलाइन',
+                onlineOption: '🟢 ऑनलाइन और उपलब्ध',
+                busyOption: '🟡 व्यस्त',
+                availableRidesTitle: '🚗 उपलब्ध सवारी अनुरोध',
+                activeRideTitle: '🎯 सक्रिय सवारी',
+                activityTitle: '🕐 हाल की गतिविधि',
+                locationsTitle: '🗺️ दिल्ली के प्रसिद्ध स्थान',
+                welcomeMsg: 'CabWala में स्वागत है! मैप पर क्लिक करके pickup और destination सेट करें।',
+                welcomeActivity: 'नमस्ते! CabWala में आपका स्वागत है! 🛺',
+                pickupPlaceholder: 'आप कहाँ हैं?',
+                destinationPlaceholder: 'आप कहाँ जाना चाहते हैं?',
+                estimatedFare: 'अनुमानित किराया',
+                distance: 'दूरी',
+                lookingDrivers: 'पास के चालक ढूंढे जा रहे हैं...',
+                rideRequested: 'सवारी का अनुरोध किया गया! चालक ढूंढे जा रहे हैं...',
+                noDrivers: 'कोई चालक उपलब्ध नहीं है। कृपया बाद में कोशिश करें।',
+                driverOnWay: 'आपके पास आ रहे हैं!',
+                rideCompleted: 'सवारी पूरी हुई! CabWala इस्तेमाल करने के लिए धन्यवाद।',
+                statusPending: 'चालक ढूंढा जा रहा है...',
+                statusAccepted: 'चालक मिल गया',
+                statusInProgress: 'सवारी चालू है',
+                statusCompleted: 'सवारी पूरी हुई',
+                fromText: 'कहाँ से',
+                toText: 'कहाँ तक',
+                vehicleType: 'गाड़ी का प्रकार',
+                yourDriver: 'आपके चालक',
+                nameText: 'नाम',
+                vehicleText: 'गाड़ी',
+                ratingText: 'रेटिंग',
+                etaText: 'पहुंचने का समय',
+                minutes: 'मिनट',
+                pickupText: 'उठाना है',
+                dropText: 'छोड़ना है',
+                acceptBtn: '🚗 स्वीकार करें',
+                startBtn: '🚗 सवारी शुरू करें',
+                completeBtn: '✅ सवारी पूरी करें',
+                rideStarted: 'सवारी शुरू हो गई! सावधानी से गाड़ी चलाएं।',
+                congratulations: 'बधाई हो! आपने कमाए',
+                onlineToSeeRides: 'सवारी देखने के लिए ऑनलाइन हों',
+                noRidesAvailable: 'अभी कोई सवारी उपलब्ध नहीं है',
+                statusUpdated: 'चालक स्थिति बदली गई:',
+                pickupSet: 'उठाने का स्थान सेट! अब गंतव्य चुनें।',
+                destinationSet: 'गंतव्य सेट! अब सवारी बुक करें।',
+                destinationUpdated: 'गंतव्य बदल दिया गया!',
+                bothLocationsRequired: 'कृपया उठाने का स्थान और गंतव्य दोनों भरें'
+            }
+        };
+
+        // Set language function
+        function setLanguage(lang) {
+            currentLanguage = lang;
+            
+            // Update language buttons
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[onclick="setLanguage('${lang}')"]`).classList.add('active');
+            
+            // Update all text elements
+            updateLanguage();
+        }
+
+        // Update language for all elements
+        function updateLanguage() {
+            const t = translations[currentLanguage];
+            
+            // Update user type buttons
+            document.getElementById('rider-text').textContent = t.riderText;
+            document.getElementById('driver-text').textContent = t.driverText;
+            
+            // Update rider panel
+            document.getElementById('rider-title').textContent = t.riderTitle;
+            document.getElementById('pickup-label').textContent = t.pickupLabel;
+            document.getElementById('destination-label').textContent = t.destinationLabel;
+            document.getElementById('ridetype-label').textContent = t.ridetypeLabel;
+            document.getElementById('pickup-tip').textContent = t.pickupTip;
+            document.getElementById('destination-tip').textContent = t.destinationTip;
+            document.getElementById('book-btn').textContent = t.bookBtn;
+            document.getElementById('current-ride-title').textContent = t.currentRideTitle;
+            document.getElementById('pickup-location').placeholder = t.pickupPlaceholder;
+            document.getElementById('destination').placeholder = t.destinationPlaceholder;
+            
+            // Update driver panel
+            document.getElementById('driver-title').textContent = t.driverTitle;
+            document.getElementById('earnings-label').textContent = t.earningsLabel;
+            document.getElementById('rides-label').textContent = t.ridesLabel;
+            document.getElementById('rating-label').textContent = t.ratingLabel;
+            document.getElementById('status-label').textContent = t.statusLabel;
+            document.getElementById('offline-option').textContent = t.offlineOption;
+            document.getElementById('online-option').textContent = t.onlineOption;
+            document.getElementById('busy-option').textContent = t.busyOption;
+            document.getElementById('available-rides-title').textContent = t.availableRidesTitle;
+            document.getElementById('active-ride-title').textContent = t.activeRideTitle;
+            
+            // Update other elements
+            document.getElementById('activity-title').textContent = t.activityTitle;
+            document.getElementById('locations-title').textContent = t.locationsTitle;
+            
+            // Update available rides if in driver mode
+            if (currentUser === 'driver') {
+                updateAvailableRides();
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+            generateMockDrivers();
+            startLocationTracking();
+            simulateRideRequests();
+            addToActivity(translations[currentLanguage].welcomeActivity);
+        });
+
+        // Initialize map
+        function initMap() {
+            map = L.map('map').setView([28.6139, 77.2090], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Add click handler for map
+            map.on('click', function(e) {
+                if (currentUser === 'rider') {
+                    const location = e.latlng.lat.toFixed(4) + ', ' + e.latlng.lng.toFixed(4);
+                    
+                    // Add a marker for the clicked location
+                    const marker = L.marker([e.latlng.lat, e.latlng.lng]).addTo(map);
+                    
+                    if (!document.getElementById('pickup-location').value) {
+                        document.getElementById('pickup-location').value = location;
+                        marker.bindPopup('Pickup Location').openPopup();
+                        showNotification(translations[currentLanguage].pickupSet, 'success');
+                    } else if (!document.getElementById('destination').value) {
+                        document.getElementById('destination').value = location;
+                        marker.bindPopup('Destination').openPopup();
+                        showNotification(translations[currentLanguage].destinationSet, 'success');
+                    } else {
+                        // If both are filled, replace destination
+                        document.getElementById('destination').value = location;
+                        marker.bindPopup('New Destination').openPopup();
+                        showNotification(translations[currentLanguage].destinationUpdated, 'info');
+                    }
+                }
+            });
+        }
+
+        // Switch between rider and driver interfaces
+        function switchUserType(type) {
+            currentUser = type;
+            
+            // Update buttons
+            document.querySelectorAll('.user-type-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Show/hide panels
+            if (type === 'rider') {
+                document.getElementById('rider-panel').classList.remove('hidden');
+                document.getElementById('driver-panel').classList.add('hidden');
+            } else {
+                document.getElementById('rider-panel').classList.add('hidden');
+                document.getElementById('driver-panel').classList.remove('hidden');
+                updateDriverDashboard();
+            }
+            
+            updateMap();
+        }
+
+        // Request a ride (Rider)
+        function requestRide() {
+            const pickup = document.getElementById('pickup-location').value;
+            const destination = document.getElementById('destination').value;
+            const rideType = document.getElementById('ride-type').value;
+            const t = translations[currentLanguage];
+            
+            if (!pickup || !destination) {
+                showNotification(t.bothLocationsRequired, 'error');
+                return;
+            }
+            
+            // Calculate estimated price and distance
+            const distance = Math.random() * 15 + 2; // 2-17 km (typical Indian city distances)
+            const rates = { auto: 8, mini: 12, prime: 18, suv: 25 };
+            const price = (distance * rates[rideType]).toFixed(0);
+            
+            // Create ride request
+            const ride = {
+                id: 'ride_' + Date.now(),
+                riderId: 'rider_123',
+                pickup: pickup,
+                destination: destination,
+                rideType: rideType,
+                price: parseFloat(price),
+                distance: distance.toFixed(1),
+                status: 'pending',
+                timestamp: new Date(),
+                driver: null
+            };
+            
+            rides.push(ride);
+            currentRide = ride;
+            
+            // Show estimate
+            document.getElementById('ride-estimate').innerHTML = `
+                <strong>${t.estimatedFare}: ₹${price}</strong><br>
+                ${t.distance}: ${distance.toFixed(1)} km<br>
+                <small>${t.lookingDrivers}</small>
+            `;
+            document.getElementById('ride-estimate').classList.remove('hidden');
+            
+            // Simulate finding a driver
+            setTimeout(() => {
+                assignDriver(ride);
+            }, 2000 + Math.random() * 4000);
+            
+            showNotification(t.rideRequested, 'success');
+            updateMap();
+            addToActivity(`${t.estimatedFare}: ₹${price} - ${pickup} → ${destination}`);
+        }
+
+        // Assign driver to ride
+        function assignDriver(ride) {
+            const availableDrivers = drivers.filter(d => d.status === 'online');
+            const t = translations[currentLanguage];
+            
+            if (availableDrivers.length === 0) {
+                showNotification(t.noDrivers, 'error');
+                return;
+            }
+            
+            const driver = availableDrivers[Math.floor(Math.random() * availableDrivers.length)];
+            ride.driver = driver;
+            ride.status = 'accepted';
+            driver.status = 'busy';
+            driver.currentRide = ride.id;
+            
+            displayCurrentRide(ride);
+            showNotification(`${driver.name} ${t.driverOnWay}`, 'success');
+            
+            // Simulate ride progression
+            setTimeout(() => updateRideStatus(ride, 'in_progress'), 4000);
+            setTimeout(() => updateRideStatus(ride, 'completed'), 12000);
+        }
+
+        // Update ride status
+        function updateRideStatus(ride, status) {
+            ride.status = status;
+            const t = translations[currentLanguage];
+            
+            if (status === 'completed') {
+                if (ride.driver) {
+                    ride.driver.status = 'online';
+                    ride.driver.currentRide = null;
+                    driverStats.earnings += ride.price;
+                    driverStats.ridesCompleted++;
+                }
+                currentRide = null;
+                showNotification(t.rideCompleted, 'success');
+                document.getElementById('current-ride').classList.add('hidden');
+                addToActivity(`${t.statusCompleted} - ₹${ride.price}`);
+            }
+            
+            if (currentUser === 'rider' && currentRide && currentRide.id === ride.id) {
+                displayCurrentRide(ride);
+            }
+            
+            updateDriverDashboard();
+            updateMap();
+        }
+
+        // Display current ride details
+        function displayCurrentRide(ride) {
+            const t = translations[currentLanguage];
+            const statusClasses = {
+                pending: 'status-pending',
+                accepted: 'status-accepted',
+                in_progress: 'status-in-progress',
+                completed: 'status-completed'
+            };
+            
+            const statusTexts = {
+                pending: t.statusPending,
+                accepted: t.statusAccepted,
+                in_progress: t.statusInProgress,
+                completed: t.statusCompleted
+            };
+            
+            let html = `
+                <div class="ride-card">
+                    <div class="ride-status ${statusClasses[ride.status]}">${statusTexts[ride.status]}</div>
+                    <p><strong>${t.fromText}:</strong> ${ride.pickup}</p>
+                    <p><strong>${t.toText}:</strong> ${ride.destination}</p>
+                    <p><strong>${t.vehicleType}:</strong> ${getRideTypeName(ride.rideType)}</p>
+                    <p><strong>${t.distance}:</strong> ${ride.distance} km</p>
+                    <div class="price">₹${ride.price}</div>
+            `;
+            
+            if (ride.driver) {
+                html += `
+                    <div class="driver-info">
+                        <h4>${t.yourDriver}</h4>
+                        <p><strong>${t.nameText}:</strong> ${ride.driver.name}</p>
+                        <p><strong>${t.vehicleText}:</strong> ${ride.driver.vehicle}</p>
+                        <p><strong>${t.ratingText}:</strong> ⭐ ${ride.driver.rating}/5</p>
+                        <p><strong>${t.etaText}:</strong> ${Math.floor(Math.random() * 8 + 3)} ${t.minutes}</p>
+                    </div>
+                `;
+            }
+            
+            html += '</div>';
+            
+            document.getElementById('ride-details').innerHTML = html;
+            document.getElementById('current-ride').classList.remove('hidden');
+            document.getElementById('ride-estimate').classList.add('hidden');
+        }
+
+        // Get ride type name
+        function getRideTypeName(type) {
+            const names = {
+                auto: '🛺 Auto Rickshaw',
+                mini: '🚗 Mini Cab', 
+                prime: '🚙 Prime Sedan',
+                suv: '🚐 SUV'
+            };
+            return names[type] || type;
+        }
+
+        // Update driver status
+        function updateDriverStatus() {
+            const status = document.getElementById('driver-status').value;
+            const t = translations[currentLanguage];
+            const statusTexts = {
+                offline: t.offlineOption,
+                online: t.onlineOption, 
+                busy: t.busyOption
+            };
+            showNotification(`${t.statusUpdated} ${statusTexts[status]}`, 'success');
+            updateAvailableRides();
+        }
+
+        // Update driver dashboard
+        function updateDriverDashboard() {
+            document.getElementById('earnings-today').textContent = `₹${driverStats.earnings.toFixed(0)}`;
+            document.getElementById('rides-completed').textContent = driverStats.ridesCompleted;
+            document.getElementById('driver-rating').textContent = driverStats.rating.toFixed(1);
+            updateAvailableRides();
+        }
+
+        // Update available rides for driver
+        function updateAvailableRides() {
+            const driverStatus = document.getElementById('driver-status').value;
+            const availableRides = rides.filter(r => r.status === 'pending');
+            const t = translations[currentLanguage];
+            
+            let html = '';
+            if (driverStatus === 'online' && availableRides.length > 0) {
+                availableRides.forEach(ride => {
+                    html += `
+                        <div class="ride-card">
+                            <p><strong>${t.pickupText}:</strong> ${ride.pickup}</p>
+                            <p><strong>${t.dropText}:</strong> ${ride.destination}</p>
+                            <p><strong>${t.distance}:</strong> ${ride.distance} km</p>
+                            <p><strong>${t.vehicleType}:</strong> ${getRideTypeName(ride.rideType)}</p>
+                            <div class="price">₹${ride.price}</div>
+                            <button class="btn" onclick="acceptRide('${ride.id}')">${t.acceptBtn}</button>
+                        </div>
+                    `;
+                });
+            } else if (driverStatus === 'offline') {
+                html = `<p>${t.onlineToSeeRides}</p>`;
+            } else {
+                html = `<p>${t.noRidesAvailable}</p>`;
+            }
+            
+            document.getElementById('ride-requests').innerHTML = html;
+        }
+
+        // Accept ride (Driver)
+        function acceptRide(rideId) {
+            const ride = rides.find(r => r.id === rideId);
+            if (ride) {
+                const driver = drivers.find(d => d.name === 'Rajesh Sharma'); // Mock current driver
+                if (!driver) {
+                    // Create mock driver for demo
+                    const mockDriver = {
+                        id: 'driver_current',
+                        name: 'Rajesh Sharma',
+                        vehicle: 'Maruti Swift Dzire',
+                        rating: 4.8,
+                        status: 'online'
+                    };
+                    drivers.push(mockDriver);
+                    assignDriverToRide(ride, mockDriver);
+                } else {
+                    assignDriverToRide(ride, driver);
+                }
+            }
+        }
+
+        // Assign driver to ride (from driver side)
+        function assignDriverToRide(ride, driver) {
+            const t = translations[currentLanguage];
+            ride.driver = driver;
+            ride.status = 'accepted';
+            driver.status = 'busy';
+            driver.currentRide = ride.id;
+            
+            document.getElementById('driver-status').value = 'busy';
+            showNotification(`${t.acceptBtn} - Navigate to pickup location`, 'success');
+            
+            displayActiveRide(ride);
+            updateAvailableRides();
+            addToActivity(`${t.statusAccepted} - ${ride.pickup} → ${ride.destination}`);
+        }
+
+        // Display active ride for driver
+        function displayActiveRide(ride) {
+            const t = translations[currentLanguage];
+            const html = `
+                <div class="ride-card">
+                    <div class="ride-status status-accepted">Active Ride</div>
+                    <p><strong>${t.pickupText}:</strong> ${ride.pickup}</p>
+                    <p><strong>${t.dropText}:</strong> ${ride.destination}</p>
+                    <p><strong>${t.distance}:</strong> ${ride.distance} km</p>
+                    <p><strong>${t.vehicleType}:</strong> ${getRideTypeName(ride.rideType)}</p>
+                    <div class="price">₹${ride.price}</div>
+                    <button class="btn" onclick="startRide('${ride.id}')">${t.startBtn}</button>
+                    <button class="btn" onclick="completeRide('${ride.id}')" style="background: #28a745; margin-top: 10px;">${t.completeBtn}</button>
+                </div>
+            `;
+            
+            document.getElementById('active-ride-details').innerHTML = html;
+            document.getElementById('active-ride').classList.remove('hidden');
+        }
+
+        // Start ride (Driver)
+        function startRide(rideId) {
+            const ride = rides.find(r => r.id === rideId);
+            const t = translations[currentLanguage];
+            if (ride) {
+                updateRideStatus(ride, 'in_progress');
+                showNotification(t.rideStarted, 'success');
+                addToActivity(`${t.statusInProgress} - ${ride.pickup} → ${ride.destination}`);
+            }
+        }
+
+        // Complete ride (Driver)
+        function completeRide(rideId) {
+            const ride = rides.find(r => r.id === rideId);
+            const t = translations[currentLanguage];
+            if (ride) {
+                updateRideStatus(ride, 'completed');
+                document.getElementById('active-ride').classList.add('hidden');
+                document.getElementById('driver-status').value = 'online';
+                updateAvailableRides();
+                showNotification(`${t.congratulations} ₹${ride.price}`, 'success');
+                addToActivity(`${t.congratulations} ₹${ride.price}`);
+            }
+        }
+
+        // Generate mock Indian drivers
+        function generateMockDrivers() {
+            const indianNames = ['Rajesh Sharma', 'Sunil Kumar', 'Vikas Gupta', 'Anil Yadav', 'Manoj Singh', 'Ravi Patel', 'Sanjay Verma', 'Deepak Sharma'];
+            const indianVehicles = ['Maruti Swift Dzire', 'Hyundai Xcent', 'Honda Amaze', 'Tata Zest', 'Ford Aspire', 'Maruti Alto', 'Hyundai i10', 'Honda City'];
+            
+            for (let i = 0; i < 8; i++) {
+                drivers.push({
+                    id: 'driver_' + i,
+                    name: indianNames[i],
+                    vehicle: indianVehicles[i],
+                    rating: (4.1 + Math.random() * 0.9).toFixed(1),
+                    status: Math.random() > 0.4 ? 'online' : 'offline',
+                    location: {
+                        lat: 28.6139 + (Math.random() - 0.5) * 0.2, // Around Delhi
+                        lng: 77.2090 + (Math.random() - 0.5) * 0.2
+                    }
+                });
+            }
+        }
+
+        // Simulate periodic ride requests
+        function simulateRideRequests() {
+            const locations = [
+                'Connaught Place', 'Red Fort', 'India Gate', 'IGI Airport', 
+                'New Delhi Station', 'Sarojini Nagar', 'Cyber City', 'Lotus Temple'
+            ];
+            
+            setInterval(() => {
+                if (Math.random() > 0.7) {
+                    const pickup = locations[Math.floor(Math.random() * locations.length)];
+                    const destination = locations[Math.floor(Math.random() * locations.length)];
+                    
+                    if (pickup !== destination) {
+                        const mockRide = {
+                            id: 'ride_' + Date.now(),
+                            riderId: 'rider_' + Math.floor(Math.random() * 1000),
+                            pickup: pickup,
+                            destination: destination,
+                            rideType: ['auto', 'mini', 'prime', 'suv'][Math.floor(Math.random() * 4)],
+                            price: parseFloat((Math.random() * 200 + 50).toFixed(0)),
+                            distance: (Math.random() * 15 + 2).toFixed(1),
+                            status: 'pending',
+                            timestamp: new Date(),
+                            driver: null
+                        };
+                        rides.push(mockRide);
+                        
+                        if (currentUser === 'driver') {
+                            updateAvailableRides();
+                        }
+                    }
+                }
+            }, 15000);
+        }
+
+        // Initialize default location (Delhi, India)
+        function startLocationTracking() {
+            // Set default location to Delhi, India
+            userLocation = {
+                lat: 28.6139,
+                lng: 77.2090
+            };
+            
+            map.setView([userLocation.lat, userLocation.lng], 12);
+            L.marker([userLocation.lat, userLocation.lng])
+                .addTo(map)
+                .bindPopup('📍 Delhi (Demo Location)<br><small>Click on map to set pickup/destination</small>')
+                .openPopup();
+            
+            showNotification(translations[currentLanguage].welcomeMsg, 'info');
+        }
+
+        // Set quick location
+        function setQuickLocation(name, lat, lng) {
+            map.setView([lat, lng], 15);
+            
+            if (currentUser === 'rider') {
+                const t = translations[currentLanguage];
+                if (!document.getElementById('pickup-location').value) {
+                    document.getElementById('pickup-location').value = name;
+                    showNotification(t.pickupSet, 'success');
+                } else if (!document.getElementById('destination').value) {
+                    document.getElementById('destination').value = name;
+                    showNotification(t.destinationSet, 'success');
+                } else {
+                    document.getElementById('destination').value = name;
+                    showNotification(t.destinationUpdated, 'info');
+                }
+            }
+            
+            // Add marker
+            L.marker([lat, lng])
+                .addTo(map)
+                .bindPopup(`📍 ${name}`)
+                .openPopup();
+        }
+
+        // Update map with relevant markers
+        function updateMap() {
+            // Clear existing markers (except user location)
+            map.eachLayer(function(layer) {
+                if (layer instanceof L.Marker) {
+                    map.removeLayer(layer);
+                }
+            });
+            
+            // Add user location marker
+            if (userLocation) {
+                L.marker([userLocation.lat, userLocation.lng])
+                    .addTo(map)
+                    .bindPopup('📍 Your Location')
+                    .openPopup();
+            }
+            
+            // Add driver markers if in rider mode
+            if (currentUser === 'rider') {
+                drivers.filter(d => d.status === 'online').forEach(driver => {
+                    const marker = L.marker([driver.location.lat, driver.location.lng])
+                        .addTo(map)
+                        .bindPopup(`🚗 ${driver.name}<br>⭐ ${driver.rating}/5<br>${driver.vehicle}`);
+                    
+                    // Custom icon for drivers
+                    marker.setIcon(L.divIcon({
+                        html: '🚗',
+                        iconSize: [25, 25],
+                        className: 'driver-marker'
+                    }));
+                });
+            }
+        }
+
+        // Show notification
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 4000);
+        }
+
+        // Add activity to history
+        function addToActivity(message) {
+            const activityList = document.getElementById('activity-list');
+            const activityItem = document.createElement('div');
+            activityItem.className = 'ride-card';
+            activityItem.style.padding = '10px';
+            activityItem.style.fontSize = '14px';
+            activityItem.innerHTML = `
+                <small style="color: #666;">${new Date().toLocaleTimeString()}</small><br>
+                ${message}
+            `;
+            activityList.insertBefore(activityItem, activityList.firstChild);
+            
+            // Keep only last 5 activities
+            while (activityList.children.length > 5) {
+                activityList.removeChild(activityList.lastChild);
+            }
+        }
+    </script>
+</body>
+</html>
